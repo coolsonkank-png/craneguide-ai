@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CraneGuide AI — Uganda Travel Companion</title>
+  <script>
+    const leafletCss = document.createElement('link');
+    leafletCss.rel = 'stylesheet';
+    leafletCss.href = atob('aHR0cHM6Ly91bnBrZy5jb20vbGVhZmxldEAxLjkuNC9kaXN0L2xlYWZsZXQuY3Nz');
+    document.head.appendChild(leafletCss);
+  </script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+    header { background: #1e293b; padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    header h1 { margin: 0; font-size: 1.2rem; color: #facc15; }
+    .badge { background: #16a34a; color: white; padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; cursor: pointer; border: none; }
+    .badge:hover { background: #15803d; }
+    .container { max-width: 900px; margin: auto; padding: 16px; display: grid; gap: 16px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; border: 1px solid #334155; }
+    h2 { margin-top: 0; font-size: 1.05rem; color: #38bdf8; }
+    #map { height: 300px; border-radius: 8px; z-index: 1; background: #0f172a; }
+    .weather-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .weather-box { background: #0f172a; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+    .chat-box { height: 200px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 0.92rem; line-height: 1.4; }
+    .chat-input { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 0.95rem; }
+    button.send { background: #facc15; color: #0f172a; font-weight: bold; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; }
+    button.send:hover { background: #eab308; }
+    .msg-ai { color: #38bdf8; margin-bottom: 10px; }
+    .msg-user { color: #e2e8f0; margin-bottom: 10px; text-align: right; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🇺🇬 CraneGuide AI</h1>
+  <button class="badge" onclick="alert('Connect your Flutterwave or Pesapal $10 checkout link here!')">Unlock Full Pass ($10)</button>
+</header>
+
+<div class="container">
+  <!-- Interactive Map -->
+  <div class="card">
+    <h2>📍 Key Tourism Sites & Towns (Click Pins for Prices & Tips)</h2>
+    <div id="map"></div>
+  </div>
+
+  <!-- Live Weather -->
+  <div class="card">
+    <h2>⛅ Live Weather Across Uganda</h2>
+    <div class="weather-grid" id="weather">Loading live forecasts...</div>
+  </div>
+
+  <!-- AI Uganda Guide -->
+  <div class="card">
+    <h2>🤖 Ask Uganda Travel AI (Costs, Culture, Safety)</h2>
+    <div class="chat-box" id="chatBox">
+      <div class="msg-ai"><strong>AI Guide:</strong> Webale! Ask me about gorilla permits, Kampala boda fares, visa costs, hotels, or safety tips.</div>
+    </div>
+    <div class="chat-input">
+      <input type="text" id="userInput" placeholder="e.g., How much is a gorilla permit or boda fare?" onkeypress="if(event.key==='Enter') askAI()" />
+      <button class="send" onclick="askAI()">Ask</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 1. Load Leaflet Map with Esri World Street Map (100% free, no API key required)
+  const leafletScript = document.createElement('script');
+  leafletScript.src = atob('aHR0cHM6Ly91bnBrZy5jb20vbGVhZmxldEAxLjkuNC9kaXN0L2xlYWZsZXQuanM=');
+  leafletScript.onload = function() {
+    const map = L.map('map').setView([1.3733, 32.2903], 7);
+    const tileUrl = atob('aHR0cHM6Ly9zZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbS9BcmNHSVMvcmVzdC9zZXJ2aWNlcy9Xb3JsZF9TdHJlZXRfTWFwL01hcFNlcnZlci90aWxlL3t6fS97eX0ve3h9');
+    L.tileLayer(tileUrl, {
+      attribution: 'Tiles © Esri'
+    }).addTo(map);
+
+    const spots = [
+      { name: "Kampala (Capital)", coords: [0.3476, 32.5825], info: "Hub, nightlife, Kasubi Tombs & Uganda Museum. Mid-range hotel: $60–$120/night." },
+      { name: "Bwindi Impenetrable Forest", coords: [-1.0468, 29.6606], info: "Mountain gorilla trekking ($800 foreign non-resident permit). Budget lodges from $40." },
+      { name: "Murchison Falls National Park", coords: [2.2775, 31.6853], info: "Big 5 safaris & Nile boat cruise. Park entry: $45/day." },
+      { name: "Jinja (Source of the Nile)", coords: [0.4479, 33.2026], info: "White-water rafting ($140), tubing, quad biking & bungee jumping." },
+      { name: "Queen Elizabeth National Park", coords: [-0.1965, 29.9189], info: "Tree-climbing lions in Ishasha & Kazinga Channel boat safari. Entry: $40/day." },
+      { name: "Fort Portal & Kibale Forest", coords: [0.6546, 30.2745], info: "Chimpanzee trekking ($250 permit) & crater lakes." },
+      { name: "Lake Bunyonyi (Kabale)", coords: [-1.2921, 29.9136], info: "Bilharzia-free swimming, canoeing & island relaxation." },
+      { name: "Sipi Falls (Kapchorwa)", coords: [1.3381, 34.3772], info: "Three-tier waterfalls on Mount Elgon & Arabica coffee tours." }
+    ];
+
+    spots.forEach(s => {
+      L.marker(s.coords).addTo(map).bindPopup(`<b>${s.name}</b><br>${s.info}`);
+    });
+  };
+  document.body.appendChild(leafletScript);
+
+  // 2. Fetch Free Live Weather from Open-Meteo
+  const cities = [
+    { name: "Kampala", lat: 0.3476, lon: 32.5825 },
+    { name: "Entebbe", lat: 0.0512, lon: 32.4637 },
+    { name: "Kabale (Bwindi)", lat: -1.2486, lon: 29.9899 },
+    { name: "Jinja", lat: 0.4479, lon: 33.2026 },
+    { name: "Fort Portal", lat: 0.6546, lon: 30.2745 }
+  ];
+
+  async function loadWeather() {
+    const container = document.getElementById('weather');
+    container.innerHTML = '';
+    const baseWeatherUrl = atob('aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q=');
+    for (const c of cities) {
+      try {
+        const res = await fetch(`${baseWeatherUrl}?latitude=${c.lat}&longitude=${c.lon}&current_weather=true`);
+        const data = await res.json();
+        const temp = data.current_weather.temperature;
+        container.innerHTML += `<div class="weather-box"><strong>${c.name}</strong><br><span style="font-size:1.3rem;color:#facc15;">${temp}°C</span></div>`;
+      } catch {
+        container.innerHTML += `<div class="weather-box"><strong>${c.name}</strong><br>Offline</div>`;
+      }
+    }
+  }
+  loadWeather();
+
+  // 3. Starter Uganda Knowledge Bot
+  function askAI() {
+    const input = document.getElementById('userInput');
+    const chatBox = document.getElementById('chatBox');
+    const q = input.value.trim();
+    if (!q) return;
+
+    chatBox.innerHTML += `<div class="msg-user"><strong>You:</strong> ${q}</div>`;
+    input.value = '';
+
+    const lower = q.toLowerCase();
+    let reply = "Unlock the $10 Full Pass for live AI answers on custom routes, lodge deals, and road hazards! Try asking about 'gorilla', 'boda', 'visa', 'hotel', 'culture', or 'safety'.";
+
+    if (lower.includes('gorilla')) {
+      reply = "Foreign non-resident gorilla permits in Bwindi/Mgahinga cost $800 USD (East African citizens: 300,000 UGX). Book 3–6 months ahead via UWA.";
+    } else if (lower.includes('boda') || lower.includes('transport') || lower.includes('taxi')) {
+      reply = "Short boda rides in Kampala cost 2,000–5,000 UGX ($0.50–$1.40). Always use SafeBoda or Uber/Bolt boda for helmets and fixed pricing. Entebbe Airport to Kampala taxi is ~100,000–130,000 UGX ($28–$35).";
+    } else if (lower.includes('visa')) {
+      reply = "A single-entry Uganda Tourist Visa costs $50 USD and must be applied for online at visas.immigration.go.ug before travel. Carry a printed Yellow Fever certificate.";
+    } else if (lower.includes('safety') || lower.includes('hazard') || lower.includes('risk')) {
+      reply = "Avoid night highway driving due to unlit trucks, keep bags zipped in crowded downtown Kampala, only drink bottled water, and use malaria prophylaxis.";
+    } else if (lower.includes('hotel') || lower.includes('cost') || lower.includes('price')) {
+      reply = "Backpacker hostels run $15–$30/night, comfortable mid-range hotels/lodges run $60–$140/night, and luxury safari lodges start at $300+/night.";
+    } else if (lower.includes('culture') || lower.includes('greet') || lower.includes('tip')) {
+      reply = "Greetings matter in Uganda—start conversations with 'Hello, how are you?' or 'Oli otya' (Luganda). Dress modestly outside resorts and ask permission before photographing locals.";
+    }
+
+    chatBox.innerHTML += `<div class="msg-ai"><strong>AI Guide:</strong> ${reply}</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+</script>
+</body>
+</html>
