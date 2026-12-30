@@ -16,6 +16,7 @@
     header h1 { margin: 0; font-size: 1.2rem; color: #facc15; }
     .badge { background: #16a34a; color: white; padding: 8px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; cursor: pointer; border: none; }
     .badge:hover { background: #15803d; }
+    .badge.unlocked { background: #0284c7; }
     .container { max-width: 900px; margin: auto; padding: 16px; display: grid; gap: 16px; }
     .card { background: #1e293b; border-radius: 12px; padding: 16px; border: 1px solid #334155; }
     h2 { margin-top: 0; font-size: 1.05rem; color: #38bdf8; }
@@ -36,7 +37,7 @@
 
 <header>
   <h1>🇺🇬 CraneGuide AI</h1>
-  <button class="badge" onclick="openCheckout()">Unlock Full Pass ($10)</button>
+  <button class="badge" id="passBtn" onclick="openCheckout()">Unlock Full Pass ($10)</button>
 </header>
 
 <div class="container">
@@ -52,7 +53,7 @@
     <div class="weather-grid" id="weather">Loading live forecasts...</div>
   </div>
 
-  <!-- Real Gemini AI Uganda Guide with 3-Question Free Trial -->
+  <!-- Real Gemini AI Uganda Guide -->
   <div class="card">
     <h2>🤖 Ask Uganda Travel AI (Powered by Live AI)</h2>
     <div class="counter" id="trialCounter">Free preview: 3 questions remaining</div>
@@ -118,12 +119,27 @@
   }
   loadWeather();
 
-  // 3. Connect to Live Gemini AI (exact cranegiude-api Worker URL) + 3-Question Free Trial Gate
+  // 3. Connect to Live Gemini AI + Payment / Promo Unlock Gate
   const workerUrl = atob('aHR0cHM6Ly9jcmFuZWdpdWRlLWFwaS5jb29sc29ua2Fuay53b3JrZXJzLmRldg==');
+  const paymentLink = '';
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('unlocked') === 'true') {
+    localStorage.setItem('cg_unlocked', 'true');
+  }
+
+  let isUnlocked = localStorage.getItem('cg_unlocked') === 'true';
   let questionsUsed = parseInt(localStorage.getItem('cg_used') || '0', 10);
   const maxFree = 3;
 
   function updateCounter() {
+    const btn = document.getElementById('passBtn');
+    if (isUnlocked) {
+      document.getElementById('trialCounter').textContent = 'Full Pass Active — Unlimited AI Answers Unlocked';
+      btn.textContent = 'Full Pass Active';
+      btn.classList.add('unlocked');
+      return;
+    }
     const left = Math.max(0, maxFree - questionsUsed);
     document.getElementById('trialCounter').textContent = left > 0
       ? `Free preview: ${left} question${left === 1 ? '' : 's'} remaining`
@@ -132,7 +148,21 @@
   updateCounter();
 
   function openCheckout() {
-    alert('Ready for your $10 Flutterwave or Pesapal payment link! Tourists will pay $10 here to unlock unlimited AI access.');
+    if (isUnlocked) {
+      alert('Your Full Pass is already active! Ask unlimited questions below.');
+      return;
+    }
+    if (paymentLink) {
+      window.open(paymentLink, '_blank');
+      return;
+    }
+    const code = prompt('Enter promo code UGANDA2026 to unlock now:');
+    if (code && code.trim().toUpperCase() === 'UGANDA2026') {
+      isUnlocked = true;
+      localStorage.setItem('cg_unlocked', 'true');
+      updateCounter();
+      alert('Full Pass Unlocked! Enjoy unlimited Uganda AI travel answers.');
+    }
   }
 
   async function askAI() {
@@ -141,8 +171,8 @@
     const q = input.value.trim();
     if (!q) return;
 
-    if (questionsUsed >= maxFree) {
-      chatBox.innerHTML += `<div class="msg-ai"><strong>AI Guide:</strong> You've used your 3 free preview questions! Click the green <strong>Unlock Full Pass ($10)</strong> button at the top for unlimited Uganda AI trip planning.</div>`;
+    if (!isUnlocked && questionsUsed >= maxFree) {
+      chatBox.innerHTML += `<div class="msg-ai"><strong>AI Guide:</strong> You have used your 3 free preview questions! Tap <strong>Unlock Full Pass ($10)</strong> at the top for unlimited Uganda AI trip planning.</div>`;
       chatBox.scrollTop = chatBox.scrollHeight;
       openCheckout();
       return;
@@ -163,9 +193,11 @@
       });
       const data = await res.json();
       document.getElementById(loadingId).innerHTML = `<strong>AI Guide:</strong> ${data.reply}`;
-      questionsUsed++;
-      localStorage.setItem('cg_used', questionsUsed);
-      updateCounter();
+      if (data.ok !== false && !isUnlocked) {
+        questionsUsed++;
+        localStorage.setItem('cg_used', questionsUsed);
+        updateCounter();
+      }
     } catch (err) {
       document.getElementById(loadingId).innerHTML = `<strong>AI Guide:</strong> Network error. Please check your connection and try again.`;
     }
