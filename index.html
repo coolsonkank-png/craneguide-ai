@@ -22,20 +22,21 @@
     #map { height: 300px; border-radius: 8px; z-index: 1; background: #0f172a; }
     .weather-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
     .weather-box { background: #0f172a; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
-    .chat-box { height: 200px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 0.92rem; line-height: 1.4; }
+    .chat-box { height: 240px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 10px; font-size: 0.92rem; line-height: 1.5; white-space: pre-wrap; }
     .chat-input { display: flex; gap: 8px; }
     input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 0.95rem; }
     button.send { background: #facc15; color: #0f172a; font-weight: bold; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; }
     button.send:hover { background: #eab308; }
-    .msg-ai { color: #38bdf8; margin-bottom: 10px; }
-    .msg-user { color: #e2e8f0; margin-bottom: 10px; text-align: right; }
+    .msg-ai { color: #38bdf8; margin-bottom: 12px; }
+    .msg-user { color: #e2e8f0; margin-bottom: 12px; text-align: right; }
+    .counter { font-size: 0.8rem; color: #94a3b8; margin-bottom: 8px; }
   </style>
 </head>
 <body>
 
 <header>
   <h1>🇺🇬 CraneGuide AI</h1>
-  <button class="badge" onclick="alert('Connect your Flutterwave or Pesapal $10 checkout link here!')">Unlock Full Pass ($10)</button>
+  <button class="badge" onclick="openCheckout()">Unlock Full Pass ($10)</button>
 </header>
 
 <div class="container">
@@ -51,29 +52,28 @@
     <div class="weather-grid" id="weather">Loading live forecasts...</div>
   </div>
 
-  <!-- AI Uganda Guide -->
+  <!-- Real Gemini AI Uganda Guide with 3-Question Free Trial -->
   <div class="card">
-    <h2>🤖 Ask Uganda Travel AI (Costs, Culture, Safety)</h2>
+    <h2>🤖 Ask Uganda Travel AI (Powered by Live AI)</h2>
+    <div class="counter" id="trialCounter">Free preview: 3 questions remaining</div>
     <div class="chat-box" id="chatBox">
-      <div class="msg-ai"><strong>AI Guide:</strong> Webale! Ask me about gorilla permits, Kampala boda fares, visa costs, hotels, or safety tips.</div>
+      <div class="msg-ai"><strong>AI Guide:</strong> Webale! Ask me anything about Uganda—safari itineraries, gorilla permits, local boda fares, hotels, culture, or road safety.</div>
     </div>
     <div class="chat-input">
-      <input type="text" id="userInput" placeholder="e.g., How much is a gorilla permit or boda fare?" onkeypress="if(event.key==='Enter') askAI()" />
+      <input type="text" id="userInput" placeholder="Ask any question about traveling in Uganda..." onkeypress="if(event.key==='Enter') askAI()" />
       <button class="send" onclick="askAI()">Ask</button>
     </div>
   </div>
 </div>
 
 <script>
-  // 1. Load Leaflet Map with Esri World Street Map (100% free, no API key required)
+  // 1. Load Leaflet Map with Esri World Street Map
   const leafletScript = document.createElement('script');
   leafletScript.src = atob('aHR0cHM6Ly91bnBrZy5jb20vbGVhZmxldEAxLjkuNC9kaXN0L2xlYWZsZXQuanM=');
   leafletScript.onload = function() {
     const map = L.map('map').setView([1.3733, 32.2903], 7);
     const tileUrl = atob('aHR0cHM6Ly9zZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbS9BcmNHSVMvcmVzdC9zZXJ2aWNlcy9Xb3JsZF9TdHJlZXRfTWFwL01hcFNlcnZlci90aWxlL3t6fS97eX0ve3h9');
-    L.tileLayer(tileUrl, {
-      attribution: 'Tiles © Esri'
-    }).addTo(map);
+    L.tileLayer(tileUrl, { attribution: 'Tiles © Esri' }).addTo(map);
 
     const spots = [
       { name: "Kampala (Capital)", coords: [0.3476, 32.5825], info: "Hub, nightlife, Kasubi Tombs & Uganda Museum. Mid-range hotel: $60–$120/night." },
@@ -118,34 +118,58 @@
   }
   loadWeather();
 
-  // 3. Starter Uganda Knowledge Bot
-  function askAI() {
+  // 3. Connect to Live Gemini AI + 3-Question Free Trial Gate
+  const workerUrl = atob('aHR0cHM6Ly9jcmFuZWd1aWRlLWFwaS5jb29sc29ua2Fuay53b3JrZXJzLmRldg==');
+  let questionsUsed = parseInt(localStorage.getItem('cg_used') || '0', 10);
+  const maxFree = 3;
+
+  function updateCounter() {
+    const left = Math.max(0, maxFree - questionsUsed);
+    document.getElementById('trialCounter').textContent = left > 0
+      ? `Free preview: ${left} question${left === 1 ? '' : 's'} remaining`
+      : 'Free preview ended — Unlock the $10 Full Pass for unlimited AI answers!';
+  }
+  updateCounter();
+
+  function openCheckout() {
+    // Replace the alert below with: window.open('YOUR_FLUTTERWAVE_OR_PESAPAL_LINK', '_blank');
+    alert('Ready for your $10 Flutterwave or Pesapal payment link! Tourists will pay $10 here to unlock unlimited AI access.');
+  }
+
+  async function askAI() {
     const input = document.getElementById('userInput');
     const chatBox = document.getElementById('chatBox');
     const q = input.value.trim();
     if (!q) return;
 
+    if (questionsUsed >= maxFree) {
+      chatBox.innerHTML += `<div class="msg-ai"><strong>AI Guide:</strong> You've used your 3 free preview questions! Click the green <strong>Unlock Full Pass ($10)</strong> button at the top for unlimited Uganda AI trip planning.</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+      openCheckout();
+      return;
+    }
+
     chatBox.innerHTML += `<div class="msg-user"><strong>You:</strong> ${q}</div>`;
     input.value = '';
 
-    const lower = q.toLowerCase();
-    let reply = "Unlock the $10 Full Pass for live AI answers on custom routes, lodge deals, and road hazards! Try asking about 'gorilla', 'boda', 'visa', 'hotel', 'culture', or 'safety'.";
+    const loadingId = 'msg-' + Date.now();
+    chatBox.innerHTML += `<div class="msg-ai" id="${loadingId}"><strong>AI Guide:</strong> Thinking...</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
 
-    if (lower.includes('gorilla')) {
-      reply = "Foreign non-resident gorilla permits in Bwindi/Mgahinga cost $800 USD (East African citizens: 300,000 UGX). Book 3–6 months ahead via UWA.";
-    } else if (lower.includes('boda') || lower.includes('transport') || lower.includes('taxi')) {
-      reply = "Short boda rides in Kampala cost 2,000–5,000 UGX ($0.50–$1.40). Always use SafeBoda or Uber/Bolt boda for helmets and fixed pricing. Entebbe Airport to Kampala taxi is ~100,000–130,000 UGX ($28–$35).";
-    } else if (lower.includes('visa')) {
-      reply = "A single-entry Uganda Tourist Visa costs $50 USD and must be applied for online at visas.immigration.go.ug before travel. Carry a printed Yellow Fever certificate.";
-    } else if (lower.includes('safety') || lower.includes('hazard') || lower.includes('risk')) {
-      reply = "Avoid night highway driving due to unlit trucks, keep bags zipped in crowded downtown Kampala, only drink bottled water, and use malaria prophylaxis.";
-    } else if (lower.includes('hotel') || lower.includes('cost') || lower.includes('price')) {
-      reply = "Backpacker hostels run $15–$30/night, comfortable mid-range hotels/lodges run $60–$140/night, and luxury safari lodges start at $300+/night.";
-    } else if (lower.includes('culture') || lower.includes('greet') || lower.includes('tip')) {
-      reply = "Greetings matter in Uganda—start conversations with 'Hello, how are you?' or 'Oli otya' (Luganda). Dress modestly outside resorts and ask permission before photographing locals.";
+    try {
+      const res = await fetch(workerUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+      });
+      const data = await res.json();
+      document.getElementById(loadingId).innerHTML = `<strong>AI Guide:</strong> ${data.reply}`;
+      questionsUsed++;
+      localStorage.setItem('cg_used', questionsUsed);
+      updateCounter();
+    } catch (err) {
+      document.getElementById(loadingId).innerHTML = `<strong>AI Guide:</strong> Network error. Please check your connection and try again.`;
     }
-
-    chatBox.innerHTML += `<div class="msg-ai"><strong>AI Guide:</strong> ${reply}</div>`;
     chatBox.scrollTop = chatBox.scrollHeight;
   }
 </script>
