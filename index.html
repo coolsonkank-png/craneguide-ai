@@ -118,8 +118,8 @@
   }
   loadWeather();
 
-  // 3. Connect to Live Gemini AI + 3-Question Free Trial Gate
-  const workerUrl = atob('aHR0cHM6Ly9jcmFuZWd1aWRlLWFwaS5jb29sc29ua2Fuay53b3JrZXJzLmRldg==');
+  // 3. Connect to Live Gemini AI (exact cranegiude-api Worker URL) + 3-Question Free Trial Gate
+  const workerUrl = atob('aHR0cHM6Ly9jcmFuZWdpdWRlLWFwaS5jb29sc29ua2Fuay53b3JrZXJzLmRldg==');
   let questionsUsed = parseInt(localStorage.getItem('cg_used') || '0', 10);
   const maxFree = 3;
 
@@ -132,7 +132,6 @@
   updateCounter();
 
   function openCheckout() {
-    // Replace the alert below with: window.open('YOUR_FLUTTERWAVE_OR_PESAPAL_LINK', '_blank');
     alert('Ready for your $10 Flutterwave or Pesapal payment link! Tourists will pay $10 here to unlock unlimited AI access.');
   }
 
